@@ -14,6 +14,7 @@ Déploiement d'une application web NodeJS connectée à PostgreSQL sur un cluste
 | Image app | `<compte-dockerhub>/projetweb:1.0` |
 | Port app | 3000 |
 | Service web | `web-service`, NodePort |
+| NodePort | 30080 |
 
 Ces noms sont fixés et ne changent plus.
 
