@@ -1,0 +1,155 @@
+/* =========================================================
+   billcare — feuille de style
+   1. Polices   2. Variables   3. Base   4. Composants
+   ========================================================= */
+
+/* 1. Polices (hébergées dans l'app : aucun site externe) */
+@font-face {
+  font-family: Inter;
+  src: url(../fonts/inter-latin-400-normal.woff2) format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url(../fonts/inter-latin-600-normal.woff2) format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* 2. Variables : toutes les couleurs au même endroit */
+:root {
+  --fond: #fff;
+  --texte: #111;
+  --discret: #9a9a9a;
+  --ligne: #f0f0f0;
+  --survol: #fafafa;
+
+  --accent: #2f6bff;
+  --accent-fond: #eef3ff;
+  --rouge: #e5484d;
+  --rouge-fond: #fdeeee;
+  --orange: #e08a00;
+  --vert: #1f9d5c;
+  --vert-fond: #e9f7ef;
+}
+
+/* Mode sombre automatique, selon le réglage de l'appareil */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #0f0f10;
+    --texte: #f2f2f2;
+    --discret: #7d7d7d;
+    --ligne: #1f1f21;
+    --survol: #161618;
+    --accent-fond: #16203a;
+    --rouge-fond: #2c1516;
+    --vert-fond: #12251b;
+  }
+}
+
+/* 3. Base */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+/* 4. Composants */
+
+/* En-tête */
+.entete { display: flex; justify-content: space-between; align-items: center; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }
+.logo__point { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+
+/* Sélecteur de mois */
+.mois { display: flex; align-items: center; gap: 4px; margin: 40px 0 8px; font-size: 13px; color: var(--discret); }
+.mois__nom { min-width: 140px; text-align: center; }
+.mois__bouton { width: 24px; height: 24px; border-radius: 6px; color: var(--discret); font-size: 16px; line-height: 1; }
+.mois__bouton:hover { background: var(--survol); color: var(--texte); }
+
+/* Total */
+.total {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pastilles payé / restant / en retard */
+.pastilles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pastille { font-size: 13px; padding: 6px 10px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.pastille--vert  { background: var(--vert-fond);   color: var(--vert); }
+.pastille--bleu  { background: var(--accent-fond); color: var(--accent); }
+.pastille--rouge { background: var(--rouge-fond);  color: var(--rouge); }
+
+/* Liste des factures */
+.liste { list-style: none; margin: 32px 0 0; padding: 0; }
+
+.facture {
+  display: flex;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--ligne);
+}
+.facture__coche {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 14px;
+  border: 1.5px solid #d4d4d4;
+  border-radius: 50%;
+  transition: background .15s, border-color .15s;
+}
+.facture__coche:hover { border-color: var(--vert); }
+.facture__coche svg { opacity: 0; }
+
+.facture__infos { flex: 1; min-width: 0; }
+.facture__nom { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facture__statut { font-size: 13px; color: var(--discret); }
+.facture__statut--retard  { color: var(--rouge); }
+.facture__statut--bientot { color: var(--orange); }
+.facture__montant { margin-left: 16px; font-size: 15px; font-variant-numeric: tabular-nums; }
+
+/* Facture payée */
+.facture--payee .facture__coche { background: var(--vert); border-color: var(--vert); }
+.facture--payee .facture__coche svg { opacity: 1; }
+.facture--payee .facture__nom,
+.facture--payee .facture__montant { color: var(--discret); }
+
+/* Liste vide */
+.liste__vide { padding: 56px 0; text-align: center; color: var(--discret); font-size: 14px; }
+
+/* Pied de page */
+.pied { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; font-size: 12px; color: var(--discret); }
+.etat::before { content: '●'; margin-right: 6px; }
+.etat--ok::before { color: var(--vert); }
+.etat--ko { color: var(--rouge); }
+
+/* Téléphone */
+@media (max-width: 560px) {
+  .page { padding-top: 28px; }
+  .total { font-size: 44px; }
+}

@@ -73,8 +73,12 @@ function valider(body, partiel = false) {
   return { erreurs, valeurs: v };
 }
 
-app.get('/', (req, res) => {
-  res.send('Bonjour, Billcare fonctionne !');
+// Sert les fichiers du dossier "public" (la page web)
+app.use(express.static('public'));
+
+// Infos pour la page : nom du Pod et catégories
+app.get('/api/info', (req, res) => {
+  res.json({ pod: POD, categories: CATEGORIES });
 });
 
 // Vérifie que l'app arrive à joindre la base

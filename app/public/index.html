@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>billcare</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="entete">
+      <div class="logo"><span class="logo__point" aria-hidden="true"></span>billcare</div>
+    </header>
+
+    <main>
+      <div class="mois">
+        <button class="mois__bouton" id="mois-prec" aria-label="Mois précédent">‹</button>
+        <span class="mois__nom" id="mois-nom"></span>
+        <button class="mois__bouton" id="mois-suiv" aria-label="Mois suivant">›</button>
+      </div>
+
+      <p class="total" id="total">0,00 €</p>
+      <div class="pastilles" id="pastilles"></div>
+
+      <ul class="liste" id="liste" aria-live="polite"></ul>
+    </main>
+
+    <footer class="pied">
+      <span class="etat" id="etat">Vérification…</span>
+      <span class="pod" id="pod"></span>
+    </footer>
+  </div>
+</body>
+</html>
