@@ -32,8 +32,10 @@ function ligneFacture(facture, actions) {
   coche.type = 'button';
   coche.setAttribute('aria-label', facture.payee ? 'Marquer non payée' : 'Marquer payée');
   coche.append(iconeCoche());
-  coche.addEventListener('click', () => actions.basculerPayee(facture));
-
+    coche.addEventListener('click', evenement => {
+    evenement.stopPropagation(); // ne pas ouvrir le panneau en cochant
+    actions.basculerPayee(facture);
+  });
   const infos = creer('div', 'facture__infos');
   const sousTitre = creer('span', 'facture__statut', s.texte);
   if (s.type === 'retard') sousTitre.classList.add('facture__statut--retard');
@@ -42,7 +44,8 @@ function ligneFacture(facture, actions) {
 
   const montant = creer('span', 'facture__montant', euros(facture.montant));
 
-  ligne.append(coche, infos, montant);
+    ligne.append(coche, infos, montant);
+  ligne.addEventListener('click', () => actions.ouvrir(facture));
   return ligne;
 }
 

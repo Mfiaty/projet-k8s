@@ -11,6 +11,7 @@
   <div class="page">
     <header class="entete">
       <div class="logo"><span class="logo__point" aria-hidden="true"></span>billcare</div>
+      <button class="bouton bouton--principal" id="ajouter" type="button">+ Ajouter</button>
     </header>
 
     <main>
@@ -31,5 +32,60 @@
       <span class="pod" id="pod"></span>
     </footer>
   </div>
+
+  <!-- Panneau d'ajout / modification -->
+  <div class="voile" id="voile"></div>
+  <aside class="panneau" id="panneau" aria-labelledby="panneau-titre" aria-hidden="true">
+    <div class="panneau__entete">
+      <h2 class="panneau__titre" id="panneau-titre">Nouvelle facture</h2>
+      <button class="panneau__fermer" id="panneau-fermer" type="button" aria-label="Fermer">×</button>
+    </div>
+
+    <form class="formulaire" id="formulaire" novalidate>
+      <div class="champ" data-champ="nom">
+        <label class="champ__label" for="champ-nom">Nom</label>
+        <input class="champ__saisie" id="champ-nom" name="nom" autocomplete="off" maxlength="80"
+               placeholder="Loyer, Netflix, électricité…">
+        <p class="champ__erreur"></p>
+      </div>
+
+      <div class="formulaire__deux">
+        <div class="champ" data-champ="montant">
+          <label class="champ__label" for="champ-montant">Montant (€)</label>
+          <input class="champ__saisie" id="champ-montant" name="montant" inputmode="decimal" placeholder="430,00">
+          <p class="champ__erreur"></p>
+        </div>
+        <div class="champ" data-champ="echeance">
+          <label class="champ__label" for="champ-echeance">Échéance</label>
+          <input class="champ__saisie" id="champ-echeance" name="echeance" type="date">
+          <p class="champ__erreur"></p>
+        </div>
+      </div>
+
+      <div class="champ">
+        <span class="champ__label">Catégorie</span>
+        <div class="categories" id="categories"></div>
+      </div>
+
+      <label class="interrupteur">
+        <span>Tous les mois<small>Recréée automatiquement le mois suivant</small></span>
+        <input type="checkbox" id="champ-recurrente" name="recurrente">
+        <i aria-hidden="true"></i>
+      </label>
+
+      <div class="champ" data-champ="note">
+        <label class="champ__label" for="champ-note">Note</label>
+        <textarea class="champ__saisie" id="champ-note" name="note" maxlength="500"
+                  placeholder="Référence client, moyen de paiement…"></textarea>
+        <p class="champ__erreur"></p>
+      </div>
+
+      <p class="panneau__meta" id="panneau-meta"></p>
+
+      <div class="panneau__actions">
+        <button class="bouton bouton--principal bouton--large" id="enregistrer" type="submit">Ajouter</button>
+      </div>
+    </form>
+  </aside>
 </body>
 </html>

@@ -3,11 +3,13 @@
 // =========================================================
 
 import { api } from './api.js';
-import { nomDuMois, cleDuMois, decalerMois } from './format.js';
+import { nomDuMois, cleDuMois, decalerMois, versDate } from './format.js';
 import { afficherResume, afficherListe } from './factures.js';
+import { creerPanneau } from './panneau.js';
 
 // Raccourcis vers les éléments de la page
 const el = {
+  ajouter:   document.getElementById('ajouter'),
   moisNom:   document.getElementById('mois-nom'),
   moisPrec:  document.getElementById('mois-prec'),
   moisSuiv:  document.getElementById('mois-suiv'),
@@ -24,11 +26,16 @@ const etat = {
   factures: [],
 };
 
+let panneau; // créé au démarrage, une fois les catégories connues
+
 // Actions déclenchées depuis la liste
 const actions = {
   async basculerPayee(facture) {
     await api.modifier(facture.id, { payee: !facture.payee });
     await charger();
+  },
+  ouvrir(facture) {
+    panneau.ouvrir(facture);
   },
 };
 
@@ -54,6 +61,19 @@ function changerDeMois(nombre) {
   charger();
 }
 
+// Après un ajout ou une modification : on affiche le mois de la facture
+function apresEnregistrement(facture) {
+  etat.mois = decalerMois(versDate(facture.echeance), 0);
+  charger();
+}
+
+// Date proposée pour une nouvelle facture : aujourd'hui si on regarde
+// le mois courant, sinon le même jour dans le mois affiché
+function dateParDefaut() {
+  const jour = Math.min(new Date().getDate(), 28);
+  return new Date(etat.mois.getFullYear(), etat.mois.getMonth(), jour);
+}
+
 // Pastille « PostgreSQL connecté » en bas de page
 async function verifierBase() {
   try {
@@ -68,15 +88,22 @@ async function verifierBase() {
 
 // Démarrage
 async function demarrer() {
+  let info = { pod: '', categories: ['Autre'] };
+  try {
+    info = await api.info();
+  } catch {
+    // on continue avec les valeurs par défaut
+  }
+  el.pod.textContent = info.pod;
+
+  panneau = creerPanneau({
+    categories: info.categories,
+    quandEnregistre: apresEnregistrement,
+  });
+
+  el.ajouter.addEventListener('click', () => panneau.ouvrir(null, dateParDefaut()));
   el.moisPrec.addEventListener('click', () => changerDeMois(-1));
   el.moisSuiv.addEventListener('click', () => changerDeMois(1));
-
-  try {
-    const info = await api.info();
-    el.pod.textContent = info.pod;
-  } catch {
-    el.pod.textContent = '';
-  }
 
   await charger();
   verifierBase();
