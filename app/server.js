@@ -18,10 +18,25 @@ const pool = new Pool({
 
 // Nom de la machine : dans Kubernetes, c'est le nom du Pod
 const POD = os.hostname();
+const DEMARRE_LE = new Date();
+const VERSION = process.env.APP_VERSION || require('./package.json').version;
 const CATEGORIES = ['Logement', 'Énergie', 'Téléphone', 'Abonnements', 'Assurance', 'Transport', 'Autre'];
 
 const app = express();
-app.use(express.json()); // pour lire le JSON envoyé par la page
+app.disable('x-powered-by'); // ne pas annoncer qu'on utilise Express
+app.use(express.json());     // pour lire le JSON envoyé par la page
+
+// En-têtes de sécurité envoyés avec chaque réponse
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy',
+    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
+
+// Sert les fichiers du dossier "public" (la page web)
+app.use(express.static('public'));
 
 // Crée la table au démarrage si elle n'existe pas
 async function initDb() {
@@ -73,12 +88,45 @@ function valider(body, partiel = false) {
   return { erreurs, valeurs: v };
 }
 
-// Sert les fichiers du dossier "public" (la page web)
-app.use(express.static('public'));
-
 // Infos pour la page : nom du Pod et catégories
 app.get('/api/info', (req, res) => {
   res.json({ pod: POD, categories: CATEGORIES });
+});
+
+// Page Système : tout ce qu'il faut pour la démo Kubernetes
+app.get('/api/systeme', async (req, res) => {
+  const infos = {
+    pod: POD,
+    version: VERSION,
+    node: process.version,
+    demarre_le: DEMARRE_LE.toISOString(),
+    uptime_s: Math.round(process.uptime()),
+    memoire_mo: Math.round(process.memoryUsage().rss / 1048576),
+    // Configuration reçue (le mot de passe n'est JAMAIS renvoyé)
+    config: {
+      DB_HOST: process.env.DB_HOST || '',
+      DB_PORT: process.env.DB_PORT || '',
+      DB_NAME: process.env.DB_NAME || '',
+      DB_USER: process.env.DB_USER || '',
+      DB_PASSWORD: process.env.DB_PASSWORD ? '••••••••' : '(vide)',
+    },
+    base: { connectee: false },
+  };
+  try {
+    const debut = Date.now();
+    const { rows } = await pool.query(`
+      SELECT split_part(version(), ' ', 2) AS version,
+             (SELECT COUNT(*)::int FROM factures) AS factures,
+             pg_size_pretty(pg_database_size(current_database())) AS taille`);
+    const parPod = await pool.query(`
+      SELECT cree_par_pod AS pod, COUNT(*)::int AS nombre
+        FROM factures WHERE cree_par_pod IS NOT NULL
+       GROUP BY cree_par_pod ORDER BY MAX(cree_le) DESC LIMIT 6`);
+    infos.base = { connectee: true, latence_ms: Date.now() - debut, ...rows[0], par_pod: parPod.rows };
+  } catch (err) {
+    infos.base.erreur = err.message;
+  }
+  res.json(infos);
 });
 
 // Vérifie que l'app arrive à joindre la base
@@ -91,12 +139,36 @@ app.get('/health', async (req, res) => {
   }
 });
 
+// "2026-12" valide ? sinon le mois courant
+function moisDemande(texte) {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(texte || '') ? texte : new Date().toISOString().slice(0, 7);
+}
+
+// Factures récurrentes : quand on ouvre un mois (jusqu'au mois prochain),
+// on recopie celles du mois précédent qui n'y sont pas encore.
+async function genererRecurrentes(mois) {
+  const [annee, numero] = mois.split('-').map(Number);
+  const limite = new Date();
+  limite.setMonth(limite.getMonth() + 1);
+  if (new Date(annee, numero - 1, 1) > limite) return; // pas de génération dans le futur lointain
+
+  await pool.query(`
+    INSERT INTO factures (nom, montant, echeance, categorie, recurrente, note, cree_par_pod)
+    SELECT p.nom, p.montant, (p.echeance + INTERVAL '1 month')::date, p.categorie, TRUE, p.note, $2
+      FROM factures p
+     WHERE p.recurrente
+       AND to_char(p.echeance, 'YYYY-MM') = to_char(to_date($1, 'YYYY-MM') - INTERVAL '1 month', 'YYYY-MM')
+       AND NOT EXISTS (
+         SELECT 1 FROM factures f
+          WHERE f.nom = p.nom AND to_char(f.echeance, 'YYYY-MM') = $1
+       )`, [mois, POD]);
+}
+
 // LISTER les factures d'un mois : /api/factures?mois=2026-12
 app.get('/api/factures', async (req, res) => {
-  const mois = /^\d{4}-\d{2}$/.test(req.query.mois || '')
-    ? req.query.mois
-    : new Date().toISOString().slice(0, 7);
+  const mois = moisDemande(req.query.mois);
   try {
+    await genererRecurrentes(mois);
     const { rows } = await pool.query(
       `SELECT * FROM factures
         WHERE to_char(echeance, 'YYYY-MM') = $1
@@ -159,6 +231,64 @@ app.delete('/api/factures/:id', async (req, res) => {
     const { rowCount } = await pool.query('DELETE FROM factures WHERE id = $1', [req.params.id]);
     if (!rowCount) return res.status(404).json({ erreur: 'Facture introuvable' });
     res.status(204).end();
+  } catch (err) {
+    res.status(500).json({ erreur: err.message });
+  }
+});
+
+// STATISTIQUES d'un mois : par catégorie + évolution sur 6 mois
+app.get('/api/stats', async (req, res) => {
+  const mois = moisDemande(req.query.mois);
+  try {
+    const parCategorie = await pool.query(`
+      SELECT categorie, SUM(montant) AS total, COUNT(*)::int AS nombre
+        FROM factures WHERE to_char(echeance, 'YYYY-MM') = $1
+       GROUP BY categorie ORDER BY total DESC`, [mois]);
+    const sixMois = await pool.query(`
+      SELECT to_char(m, 'YYYY-MM') AS mois,
+             COALESCE(SUM(f.montant), 0) AS total,
+             COALESCE(SUM(f.montant) FILTER (WHERE f.payee), 0) AS paye
+        FROM generate_series(to_date($1, 'YYYY-MM') - INTERVAL '5 months',
+                             to_date($1, 'YYYY-MM'), INTERVAL '1 month') AS m
+        LEFT JOIN factures f ON to_char(f.echeance, 'YYYY-MM') = to_char(m, 'YYYY-MM')
+       GROUP BY m ORDER BY m`, [mois]);
+    const plusChere = await pool.query(`
+      SELECT nom, montant FROM factures
+       WHERE to_char(echeance, 'YYYY-MM') = $1
+       ORDER BY montant DESC LIMIT 1`, [mois]);
+    res.json({
+      mois,
+      par_categorie: parCategorie.rows,
+      six_mois: sixMois.rows,
+      plus_chere: plusChere.rows[0] || null,
+    });
+  } catch (err) {
+    res.status(500).json({ erreur: err.message });
+  }
+});
+
+// ABONNEMENTS : la dernière version de chaque facture récurrente
+app.get('/api/abonnements', async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT DISTINCT ON (nom) id, nom, montant, categorie, echeance
+        FROM factures WHERE recurrente
+       ORDER BY nom, echeance DESC`);
+    rows.sort((a, b) => b.montant - a.montant);
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ erreur: err.message });
+  }
+});
+
+// ARRÊTER un abonnement (les factures déjà créées restent)
+app.post('/api/abonnements/arreter', async (req, res) => {
+  const nom = String(req.body.nom || '').trim();
+  if (!nom) return res.status(400).json({ erreur: 'Nom manquant' });
+  try {
+    const { rowCount } = await pool.query(
+      'UPDATE factures SET recurrente = FALSE WHERE nom = $1 AND recurrente', [nom]);
+    res.json({ arretees: rowCount });
   } catch (err) {
     res.status(500).json({ erreur: err.message });
   }

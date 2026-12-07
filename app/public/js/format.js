@@ -84,3 +84,30 @@ export function couleurCategorie(categorie) {
     .toLowerCase();
   return `var(--cat-${cle}, var(--cat-autre))`;
 }
+
+// 3725 -> "1 h 2 min" (durée lisible à partir de secondes)
+export function duree(secondes) {
+  const j = Math.floor(secondes / 86400);
+  const h = Math.floor((secondes % 86400) / 3600);
+  const m = Math.floor((secondes % 3600) / 60);
+  const s = secondes % 60;
+  if (j) return `${j} j ${h} h`;
+  if (h) return `${h} h ${m} min`;
+  if (m) return `${m} min ${s} s`;
+  return `${s} s`;
+}
+
+// "2026-07" -> "juil."
+export function moisCourt(cle) {
+  return MOIS_COURTS[Number(cle.slice(5, 7)) - 1];
+}
+
+// 1234.4 -> "1 234 €" (arrondi, pour les petits libellés)
+export function eurosArrondis(montant) {
+  return Math.round(montant).toLocaleString('fr-FR') + ' €';
+}
+
+// Date -> "5 décembre"
+export function jourEtMois(date) {
+  return `${date.getDate()} ${MOIS[date.getMonth()]}`;
+}

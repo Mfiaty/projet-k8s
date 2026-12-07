@@ -3,14 +3,19 @@
 // =========================================================
 
 import { api } from './api.js';
-import { nomDuMois, cleDuMois, decalerMois, versDate } from './format.js';
+import { nomDuMois, cleDuMois, decalerMois, versDate, versTexte } from './format.js';
 import { afficherResume, afficherListe } from './factures.js';
+import { afficherCalendrier } from './calendrier.js';
+import { afficherStatistiques } from './statistiques.js';
+import { afficherAbonnements } from './abonnements.js';
+import { afficherSysteme } from './systeme.js';
 import { creerPanneau } from './panneau.js';
 import { creerToast } from './toast.js';
 
 // Raccourcis vers les éléments de la page
 const el = {
   ajouter:   document.getElementById('ajouter'),
+  mois:      document.getElementById('mois'),
   moisNom:   document.getElementById('mois-nom'),
   moisPrec:  document.getElementById('mois-prec'),
   moisSuiv:  document.getElementById('mois-suiv'),
@@ -19,15 +24,31 @@ const el = {
   liste:     document.getElementById('liste'),
   etat:      document.getElementById('etat'),
   pod:       document.getElementById('pod'),
+  liens:     document.querySelectorAll('.menu__lien'),
+  ecrans:    document.querySelectorAll('.ecran'),
 };
+
+// Les écrans de l'app : nom dans l'adresse (#/nom) -> fonction qui le charge
+const ECRANS = {
+  factures:     () => chargerFactures(),
+  calendrier:   () => chargerFactures(),
+  statistiques: () => chargerStatistiques(),
+  abonnements:  () => chargerAbonnements(),
+  systeme:      () => rafraichirSysteme(),
+};
+// Écrans qui affichent le sélecteur de mois
+const ECRANS_AVEC_MOIS = ['factures', 'calendrier', 'statistiques'];
 
 // État de l'app : tout ce qui peut changer est ici
 const etat = {
-  mois: decalerMois(new Date(), 0), // 1er jour du mois courant
+  mois: decalerMois(new Date(), 0), // 1er jour du mois affiché
   factures: [],
-  masquees: new Set(), // factures supprimées mais encore annulables
+  masquees: new Set(),              // factures supprimées mais encore annulables
+  ecran: 'factures',
+  jourChoisi: versTexte(new Date()), // jour sélectionné dans le calendrier
 };
 
+let minuteurSysteme = null;
 let panneau; // créé au démarrage, une fois les catégories connues
 const toast = creerToast();
 
@@ -36,18 +57,18 @@ function facturesVisibles() {
   return etat.factures.filter(f => !etat.masquees.has(f.id));
 }
 
-// Actions déclenchées depuis la liste
+// Actions déclenchées depuis une ligne de facture
 const actions = {
   async basculerPayee(facture) {
     await api.modifier(facture.id, { payee: !facture.payee });
-    await charger();
+    await chargerFactures();
   },
   ouvrir(facture) {
     panneau.ouvrir(facture);
   },
 };
 
-// Suppression avec « Annuler » :
+// ----- Suppression avec « Annuler » -----
 // 1. la facture disparaît tout de suite de l'écran
 // 2. la vraie suppression n'est envoyée au serveur qu'au bout de 5 s
 // 3. un clic sur « Annuler » pendant ce délai la fait revenir
@@ -67,22 +88,39 @@ function supprimer(facture) {
         await api.supprimer(facture.id);
       } finally {
         etat.masquees.delete(facture.id);
-        await charger();
+        await chargerFactures();
       }
     },
   });
 }
 
-// Redessine toute la page à partir de l'état
+// ----- Chargement et affichage -----
+
+// Redessine l'écran courant à partir de l'état (sans appeler le serveur)
 function rendre() {
-  const factures = facturesVisibles();
   el.moisNom.textContent = nomDuMois(etat.mois);
-  afficherResume(factures, el);
-  afficherListe(factures, el.liste, actions);
+  const factures = facturesVisibles();
+
+  if (etat.ecran === 'factures') {
+    afficherResume(factures, el);
+    afficherListe(factures, el.liste, actions);
+  }
+  if (etat.ecran === 'calendrier') {
+    afficherCalendrier({
+      mois: etat.mois,
+      factures,
+      choisi: etat.jourChoisi,
+      actions,
+      quandChoisi(jour) {
+        etat.jourChoisi = jour;
+        rendre();
+      },
+      ajouterLe: date => panneau.ouvrir(null, date),
+    });
+  }
 }
 
-// Récupère les factures du mois puis redessine
-async function charger() {
+async function chargerFactures() {
   try {
     etat.factures = await api.factures(cleDuMois(etat.mois));
   } catch {
@@ -91,22 +129,82 @@ async function charger() {
   rendre();
 }
 
+async function chargerStatistiques() {
+  el.moisNom.textContent = nomDuMois(etat.mois);
+  try {
+    afficherStatistiques(await api.stats(cleDuMois(etat.mois)));
+  } catch {
+    // le serveur ne répond pas : on garde le dernier affichage
+  }
+}
+
+async function chargerAbonnements() {
+  try {
+    afficherAbonnements(await api.abonnements(), arreterAbonnement);
+  } catch {
+    // idem
+  }
+}
+
+async function arreterAbonnement(abo) {
+  await api.arreterAbonnement(abo.nom);
+  toast.afficher(`« ${abo.nom} » ne sera plus recréée chaque mois`, { libelle: 'OK', duree: 3000 });
+  chargerAbonnements();
+}
+
+async function rafraichirSysteme() {
+  try {
+    afficherSysteme(await api.systeme());
+  } catch {
+    // idem
+  }
+}
+
 function changerDeMois(nombre) {
   etat.mois = decalerMois(etat.mois, nombre);
-  charger();
+  ECRANS[etat.ecran]();
 }
 
 // Après un ajout ou une modification : on affiche le mois de la facture
 function apresEnregistrement(facture) {
   etat.mois = decalerMois(versDate(facture.echeance), 0);
-  charger();
+  etat.jourChoisi = facture.echeance;
+  ECRANS[etat.ecran]();
 }
 
-// Date proposée pour une nouvelle facture : aujourd'hui si on regarde
-// le mois courant, sinon le même jour dans le mois affiché
+// Date proposée pour une nouvelle facture : le jour choisi dans le calendrier,
+// sinon le même jour que aujourd'hui dans le mois affiché
 function dateParDefaut() {
+  if (etat.ecran === 'calendrier' && etat.jourChoisi) return versDate(etat.jourChoisi);
   const jour = Math.min(new Date().getDate(), 28);
   return new Date(etat.mois.getFullYear(), etat.mois.getMonth(), jour);
+}
+
+// ----- Navigation entre les écrans -----
+// L'écran affiché dépend de l'adresse : #/factures, #/systeme…
+// Le bouton « Précédent » du navigateur fonctionne donc naturellement.
+function ecranDepuisAdresse() {
+  const nom = location.hash.replace('#/', '');
+  return nom in ECRANS ? nom : 'factures';
+}
+
+function afficherEcran() {
+  etat.ecran = ecranDepuisAdresse();
+
+  el.ecrans.forEach(section => {
+    section.hidden = section.id !== `ecran-${etat.ecran}`;
+  });
+  el.liens.forEach(lien => {
+    if (lien.dataset.ecran === etat.ecran) lien.setAttribute('aria-current', 'page');
+    else lien.removeAttribute('aria-current');
+  });
+  el.mois.hidden = !ECRANS_AVEC_MOIS.includes(etat.ecran);
+
+  // La page Système se met à jour toute seule, mais seulement quand elle est affichée
+  clearInterval(minuteurSysteme);
+  if (etat.ecran === 'systeme') minuteurSysteme = setInterval(rafraichirSysteme, 3000);
+
+  ECRANS[etat.ecran]();
 }
 
 // Pastille « PostgreSQL connecté » en bas de page
@@ -121,7 +219,7 @@ async function verifierBase() {
   }
 }
 
-// Démarrage
+// ----- Démarrage -----
 async function demarrer() {
   let info = { pod: '', categories: ['Autre'] };
   try {
@@ -144,7 +242,10 @@ async function demarrer() {
   // Si on quitte la page pendant le délai, la suppression part quand même
   window.addEventListener('pagehide', () => toast.terminer());
 
-  await charger();
+  // Changement d'écran quand l'adresse change (clic sur le menu, bouton Précédent)
+  window.addEventListener('hashchange', afficherEcran);
+
+  afficherEcran();
   verifierBase();
   setInterval(verifierBase, 5000);
 }

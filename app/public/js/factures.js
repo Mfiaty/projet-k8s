@@ -21,8 +21,8 @@ export function afficherResume(factures, elements) {
   }
 }
 
-// Une ligne de facture
-function ligneFacture(facture, actions) {
+// Une ligne de facture (exportée : le calendrier la réutilise)
+export function ligneFacture(facture, actions) {
   const s = statut(facture);
 
   const ligne = creer('li', 'facture');

@@ -22,6 +22,10 @@ async function requete(url, options = {}) {
 export const api = {
   info:      ()            => requete('/api/info'),
   sante:     ()            => requete('/health'),
+  systeme:   ()            => requete('/api/systeme'),
+  stats:     (mois)        => requete(`/api/stats?mois=${encodeURIComponent(mois)}`),
+  abonnements: ()          => requete('/api/abonnements'),
+  arreterAbonnement: (nom) => requete('/api/abonnements/arreter', { method: 'POST', body: JSON.stringify({ nom }) }),
   factures:  (mois)        => requete(`/api/factures?mois=${encodeURIComponent(mois)}`),
   ajouter:   (facture)     => requete('/api/factures', { method: 'POST', body: JSON.stringify(facture) }),
   modifier:  (id, champs)  => requete(`/api/factures/${id}`, { method: 'PUT', body: JSON.stringify(champs) }),
