@@ -15,7 +15,7 @@ Déploiement d'une application web NodeJS connectée à PostgreSQL sur un cluste
 | Port app | 3000 |
 | Service web | `web-service`, NodePort |
 | NodePort | 30080 |
-| ConfigMap |db-init | : contient init.sql, utilisée uniquement par le Deployment BDD
+| ConfigMap |db-init : contient init.sql, utilisée uniquement par le Deployment BDD
 
 Ces noms sont fixés et ne changent plus.
 
