@@ -15,6 +15,7 @@ Déploiement d'une application web NodeJS connectée à PostgreSQL sur un cluste
 | Port app | 3000 |
 | Service web | `web-service`, NodePort |
 | NodePort | 30080 |
+| ConfigMap |db-init | : contient init.sql, utilisée uniquement par le Deployment BDD
 
 Ces noms sont fixés et ne changent plus.
 
@@ -34,7 +35,7 @@ docs/           Guides d'installation, paramètres, utilisateur et maintenance
 Docker Desktop (backend WSL2 sous Windows) et minikube, même version chez les trois membres.
 
 ```powershell
-minikube start --driver=docker
+minikube start --driver=docker 
 kubectl get nodes
 ```
 
