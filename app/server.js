@@ -294,14 +294,15 @@ app.post('/api/abonnements/arreter', async (req, res) => {
   }
 });
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+let serveur = null;
 
 // Démarre le serveur seulement une fois la base prête.
 // Dans Kubernetes, la base peut démarrer après l'app : on réessaie.
 async function start(essai = 1) {
   try {
     await initDb();
-    app.listen(PORT, () => {
+    serveur =app.listen(PORT, () => {
       console.log(`Serveur démarré sur http://localhost:${PORT} (pod ${POD})`);
     });
   } catch (err) {
@@ -312,3 +313,17 @@ async function start(essai = 1) {
 }
 
 start();
+
+
+// Arrêt propre : quand Kubernetes (ou Docker) arrête le conteneur, il envoie
+// le signal SIGTERM. On termine les requêtes en cours, on ferme les connexions
+// à la base, puis on quitte. Sans ça, le Pod mettrait 30 s à s'arrêter.
+function arreter(signal) {
+  console.log(`${signal} reçu : arrêt propre…`);
+  const fin = () => pool.end().finally(() => process.exit(0));
+  if (serveur) serveur.close(fin);
+  else fin();
+  setTimeout(() => process.exit(1), 10000).unref(); // filet de sécurité
+}
+process.on('SIGTERM', () => arreter('SIGTERM'));
+process.on('SIGINT', () => arreter('SIGINT'));
