@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { nomDuMois, cleDuMois, decalerMois, versDate } from './format.js';
 import { afficherResume, afficherListe } from './factures.js';
 import { creerPanneau } from './panneau.js';
+import { creerToast } from './toast.js';
 
 // Raccourcis vers les éléments de la page
 const el = {
@@ -24,9 +25,16 @@ const el = {
 const etat = {
   mois: decalerMois(new Date(), 0), // 1er jour du mois courant
   factures: [],
+  masquees: new Set(), // factures supprimées mais encore annulables
 };
 
 let panneau; // créé au démarrage, une fois les catégories connues
+const toast = creerToast();
+
+// Factures à afficher : toutes sauf celles en cours de suppression
+function facturesVisibles() {
+  return etat.factures.filter(f => !etat.masquees.has(f.id));
+}
 
 // Actions déclenchées depuis la liste
 const actions = {
@@ -39,11 +47,38 @@ const actions = {
   },
 };
 
+// Suppression avec « Annuler » :
+// 1. la facture disparaît tout de suite de l'écran
+// 2. la vraie suppression n'est envoyée au serveur qu'au bout de 5 s
+// 3. un clic sur « Annuler » pendant ce délai la fait revenir
+function supprimer(facture) {
+  etat.masquees.add(facture.id);
+  rendre();
+
+  toast.afficher(`« ${facture.nom} » supprimée`, {
+    libelle: 'Annuler',
+    duree: 5000,
+    quandAction() {
+      etat.masquees.delete(facture.id);
+      rendre();
+    },
+    async quandFin() {
+      try {
+        await api.supprimer(facture.id);
+      } finally {
+        etat.masquees.delete(facture.id);
+        await charger();
+      }
+    },
+  });
+}
+
 // Redessine toute la page à partir de l'état
 function rendre() {
+  const factures = facturesVisibles();
   el.moisNom.textContent = nomDuMois(etat.mois);
-  afficherResume(etat.factures, el);
-  afficherListe(etat.factures, el.liste, actions);
+  afficherResume(factures, el);
+  afficherListe(factures, el.liste, actions);
 }
 
 // Récupère les factures du mois puis redessine
@@ -99,11 +134,15 @@ async function demarrer() {
   panneau = creerPanneau({
     categories: info.categories,
     quandEnregistre: apresEnregistrement,
+    quandSupprime: supprimer,
   });
 
   el.ajouter.addEventListener('click', () => panneau.ouvrir(null, dateParDefaut()));
   el.moisPrec.addEventListener('click', () => changerDeMois(-1));
   el.moisSuiv.addEventListener('click', () => changerDeMois(1));
+
+  // Si on quitte la page pendant le délai, la suppression part quand même
+  window.addEventListener('pagehide', () => toast.terminer());
 
   await charger();
   verifierBase();

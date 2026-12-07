@@ -9,7 +9,7 @@ import { api } from './api.js';
 import { creer } from './dom.js';
 import { couleurCategorie, dateCourte, versTexte } from './format.js';
 
-export function creerPanneau({ categories, quandEnregistre }) {
+export function creerPanneau({ categories, quandEnregistre, quandSupprime }) {
   const el = {
     corps:      document.body,
     panneau:    document.getElementById('panneau'),
@@ -25,6 +25,7 @@ export function creerPanneau({ categories, quandEnregistre }) {
     categories: document.getElementById('categories'),
     meta:       document.getElementById('panneau-meta'),
     bouton:     document.getElementById('enregistrer'),
+    supprimer:  document.getElementById('supprimer'),
   };
 
   // Facture en cours de modification (null = nouvelle facture)
@@ -75,6 +76,7 @@ export function creerPanneau({ categories, quandEnregistre }) {
 
     el.titre.textContent = facture ? 'Modifier la facture' : 'Nouvelle facture';
     el.bouton.textContent = facture ? 'Enregistrer' : 'Ajouter';
+    el.supprimer.hidden = !facture; // on ne supprime qu'une facture existante
 
     el.nom.value = facture?.nom ?? '';
     el.montant.value = facture ? String(facture.montant).replace('.', ',') : '';
@@ -142,6 +144,11 @@ export function creerPanneau({ categories, quandEnregistre }) {
 
   // ----- Événements -----
   el.formulaire.addEventListener('submit', enregistrer);
+  el.supprimer.addEventListener('click', () => {
+    const facture = enCours;
+    fermer();
+    quandSupprime(facture);
+  });
   el.fermer.addEventListener('click', fermer);
   el.voile.addEventListener('click', fermer);
   document.addEventListener('keydown', e => {

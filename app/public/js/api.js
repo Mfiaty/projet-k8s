@@ -25,5 +25,6 @@ export const api = {
   factures:  (mois)        => requete(`/api/factures?mois=${encodeURIComponent(mois)}`),
   ajouter:   (facture)     => requete('/api/factures', { method: 'POST', body: JSON.stringify(facture) }),
   modifier:  (id, champs)  => requete(`/api/factures/${id}`, { method: 'PUT', body: JSON.stringify(champs) }),
-  supprimer: (id)          => requete(`/api/factures/${id}`, { method: 'DELETE' }),
+  // keepalive : la requête part même si on ferme l'onglet juste après
+  supprimer: (id)          => requete(`/api/factures/${id}`, { method: 'DELETE', keepalive: true }),
 };

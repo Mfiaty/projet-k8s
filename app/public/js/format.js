@@ -72,7 +72,6 @@ export function totaux(factures) {
   return { total, paye, reste: total - paye, retards };
 }
 
-
 // Date -> "2026-12-05" (format des champs date et de l'API)
 export function versTexte(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -81,7 +80,7 @@ export function versTexte(date) {
 // Catégorie -> couleur CSS ("Énergie" -> "var(--cat-energie)")
 export function couleurCategorie(categorie) {
   const cle = categorie
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // enlève les accents
+    .normalize('NFD').replace(/[̀-ͯ]/g, '') // enlève les accents
     .toLowerCase();
   return `var(--cat-${cle}, var(--cat-autre))`;
 }
