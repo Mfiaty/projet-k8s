@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-config
+  namespace: projet-k8s
+data:
+  DB_NAME: billcare
+  DB_HOST: db-service
+  DB_PORT: "5432"
