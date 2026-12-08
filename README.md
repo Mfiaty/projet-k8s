@@ -11,7 +11,7 @@ Déploiement d'une application web NodeJS connectée à PostgreSQL sur un cluste
 | Secret | `db-secret` : `DB_USER`, `DB_PASSWORD` |
 | ConfigMap | `db-config` : `DB_NAME`, `DB_HOST=db-service`, `DB_PORT=5432` |
 | Labels | BDD : `app: db` ; app : `app: web` |
-| Image app | `<compte-dockerhub>/projetweb:1.0` |
+| Image app | `billcare-web:1.0` |
 | Port app | 3000 |
 | Service web | `web-service`, NodePort |
 | NodePort | 30080 |
