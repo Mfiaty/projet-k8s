@@ -1,0 +1,58 @@
+# =========================================================
+# NetworkPolicy : qui a le droit de parler à qui
+# Principe « tout fermé par défaut », puis on ouvre le strict nécessaire.
+#
+#  le réseau par défaut de minikube n'applique PAS les
+# NetworkPolicy. Il faut démarrer minikube avec Calico :
+#   minikube start --cni=calico
+# =========================================================
+
+# 1. Par défaut, aucun Pod du namespace n'accepte de connexion entrante
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tout-refuser-par-defaut
+  namespace: projet-k8s
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+---
+# 2. L'app web accepte les connexions sur son port 3000
+#    (le trafic du NodePort web-service, donc depuis l'extérieur)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-acces-web
+  namespace: projet-k8s
+spec:
+  podSelector:
+    matchLabels:
+      app: web
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - protocol: TCP
+      port: 3000
+---
+# 3. La base n'accepte QUE les Pods de l'app (app: web), et seulement sur 5432
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: base-uniquement-depuis-app
+  namespace: projet-k8s
+spec:
+  podSelector:
+    matchLabels:
+      app: db
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: web
+    ports:
+    - protocol: TCP
+      port: 5432

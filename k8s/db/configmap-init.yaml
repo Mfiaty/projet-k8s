@@ -1,0 +1,28 @@
+# ConfigMap qui contient le script d'initialisation de la base.
+# Elle est montée dans /docker-entrypoint-initdb.d par le Deployment de la BDD :
+# PostgreSQL exécute init.sql une seule fois, au premier démarrage (volume vide).
+# (Même contenu que k8s/db/init.sql)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-init
+  namespace: projet-k8s
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS factures (
+      id SERIAL PRIMARY KEY,
+      nom TEXT NOT NULL,
+      montant NUMERIC(10,2) NOT NULL CHECK (montant > 0),
+      echeance DATE NOT NULL,
+      categorie TEXT NOT NULL DEFAULT 'Autre',
+      payee BOOLEAN NOT NULL DEFAULT FALSE,
+      payee_le DATE,
+      recurrente BOOLEAN NOT NULL DEFAULT FALSE,
+      note TEXT,
+      cree_par_pod TEXT,
+      cree_le TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+    INSERT INTO factures (nom, montant, echeance, categorie, recurrente) VALUES
+    ('Loyer', 430.00, '2026-12-05', 'Logement', TRUE),
+    ('Électricité', 134.50, '2026-12-04', 'Énergie', FALSE),
+    ('Netflix', 13.49, '2026-12-20', 'Abonnements', TRUE);
