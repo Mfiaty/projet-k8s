@@ -35,7 +35,7 @@ docs/           Guides d'installation, paramètres, utilisateur et maintenance
 Docker Desktop (backend WSL2 sous Windows) et minikube, même version chez les trois membres.
 
 ```powershell
-minikube start --driver=docker 
+minikube start --driver=docker --cni=calico
 kubectl get nodes
 ```
 
