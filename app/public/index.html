@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>billcare</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="entete">
+      <div class="logo"><span class="logo__point" aria-hidden="true"></span>billcare</div>
+      <button class="bouton bouton--principal" id="ajouter" type="button">+ Ajouter</button>
+    </header>
+
+    <nav class="menu" aria-label="Écrans">
+      <a class="menu__lien" href="#/factures" data-ecran="factures">Factures</a>
+      <a class="menu__lien" href="#/calendrier" data-ecran="calendrier">Calendrier</a>
+      <a class="menu__lien" href="#/statistiques" data-ecran="statistiques">Statistiques</a>
+      <a class="menu__lien" href="#/abonnements" data-ecran="abonnements">Abonnements</a>
+      <a class="menu__lien" href="#/systeme" data-ecran="systeme">Système</a>
+    </nav>
+
+    <main>
+      <!-- Sélecteur de mois, partagé par Factures, Calendrier et Statistiques -->
+      <div class="mois" id="mois">
+        <button class="mois__bouton" id="mois-prec" aria-label="Mois précédent">‹</button>
+        <span class="mois__nom" id="mois-nom"></span>
+        <button class="mois__bouton" id="mois-suiv" aria-label="Mois suivant">›</button>
+      </div>
+
+      <!-- Écran Factures -->
+      <section class="ecran" id="ecran-factures" hidden>
+        <p class="total" id="total">0,00 €</p>
+        <div class="pastilles" id="pastilles"></div>
+
+        <ul class="liste" id="liste" aria-live="polite"></ul>
+      </section>
+
+      <!-- Écran Calendrier -->
+      <section class="ecran" id="ecran-calendrier" hidden>
+        <div class="calendrier" id="calendrier"></div>
+        <div class="legende" id="cal-legende"></div>
+        <h2 class="titre-section" id="cal-titre">Choisis un jour</h2>
+        <ul class="liste liste--jour" id="cal-liste"></ul>
+      </section>
+
+      <!-- Écran Statistiques -->
+      <section class="ecran" id="ecran-statistiques" hidden>
+        <div class="cartes" id="stat-cartes"></div>
+        <h2 class="titre-section">Par catégorie</h2>
+        <div id="stat-categories"></div>
+        <h2 class="titre-section">Sur 6 mois</h2>
+        <div class="histogramme" id="stat-histogramme"></div>
+        <div class="legende">
+          <span class="legende__item legende__item--paye">Payé</span>
+          <span class="legende__item legende__item--reste">Reste à payer</span>
+        </div>
+      </section>
+
+      <!-- Écran Abonnements -->
+      <section class="ecran" id="ecran-abonnements" hidden>
+        <p class="surtitre">Tes abonnements te coûtent</p>
+        <p class="total" id="abo-total">0,00 €</p>
+        <div class="pastilles" id="abo-pastilles"></div>
+        <h2 class="titre-section">Abonnements actifs</h2>
+        <div id="abo-liste"></div>
+        <p class="astuce">Une facture devient un abonnement quand tu actives « Tous les mois » dans son détail. Elle est alors recréée automatiquement chaque mois.</p>
+      </section>
+
+      <!-- Écran Système -->
+      <section class="ecran" id="ecran-systeme" hidden>
+        <div class="systeme__pod">
+          <p class="systeme__surtitre"><span class="systeme__pulse" aria-hidden="true"></span>Ce Pod répond à ta requête</p>
+          <p class="systeme__nom" id="sys-pod">…</p>
+          <dl class="systeme__chiffres">
+            <div><dt>Démarré il y a</dt><dd id="sys-uptime">…</dd></div>
+            <div><dt>Version</dt><dd id="sys-version">…</dd></div>
+            <div><dt>Node</dt><dd id="sys-node">…</dd></div>
+            <div><dt>Mémoire</dt><dd id="sys-memoire">…</dd></div>
+          </dl>
+        </div>
+
+        <h2 class="titre-section">Base de données</h2>
+        <table class="tableau"><tbody id="sys-base"></tbody></table>
+
+        <h2 class="titre-section">Configuration reçue</h2>
+        <table class="tableau"><tbody id="sys-config"></tbody></table>
+
+        <h2 class="titre-section">Factures créées par Pod</h2>
+        <table class="tableau"><tbody id="sys-pods"></tbody></table>
+      </section>
+    </main>
+
+    <footer class="pied">
+      <span class="etat" id="etat">Vérification…</span>
+      <span class="pod" id="pod"></span>
+    </footer>
+  </div>
+
+  <!-- Panneau d'ajout / modification -->
+  <div class="voile" id="voile"></div>
+  <aside class="panneau" id="panneau" aria-labelledby="panneau-titre" aria-hidden="true">
+    <div class="panneau__entete">
+      <h2 class="panneau__titre" id="panneau-titre">Nouvelle facture</h2>
+      <button class="panneau__fermer" id="panneau-fermer" type="button" aria-label="Fermer">×</button>
+    </div>
+
+    <form class="formulaire" id="formulaire" novalidate>
+      <div class="champ" data-champ="nom">
+        <label class="champ__label" for="champ-nom">Nom</label>
+        <input class="champ__saisie" id="champ-nom" name="nom" autocomplete="off" maxlength="80"
+               placeholder="Loyer, Netflix, électricité…">
+        <p class="champ__erreur"></p>
+      </div>
+
+      <div class="formulaire__deux">
+        <div class="champ" data-champ="montant">
+          <label class="champ__label" for="champ-montant">Montant (€)</label>
+          <input class="champ__saisie" id="champ-montant" name="montant" inputmode="decimal" placeholder="430,00">
+          <p class="champ__erreur"></p>
+        </div>
+        <div class="champ" data-champ="echeance">
+          <label class="champ__label" for="champ-echeance">Échéance</label>
+          <input class="champ__saisie" id="champ-echeance" name="echeance" type="date">
+          <p class="champ__erreur"></p>
+        </div>
+      </div>
+
+      <div class="champ">
+        <span class="champ__label">Catégorie</span>
+        <div class="categories" id="categories"></div>
+      </div>
+
+      <label class="interrupteur">
+        <span>Tous les mois<small>Recréée automatiquement le mois suivant</small></span>
+        <input type="checkbox" id="champ-recurrente" name="recurrente">
+        <i aria-hidden="true"></i>
+      </label>
+
+      <div class="champ" data-champ="note">
+        <label class="champ__label" for="champ-note">Note</label>
+        <textarea class="champ__saisie" id="champ-note" name="note" maxlength="500"
+                  placeholder="Référence client, moyen de paiement…"></textarea>
+        <p class="champ__erreur"></p>
+      </div>
+
+      <p class="panneau__meta" id="panneau-meta"></p>
+
+      <div class="panneau__actions">
+        <button class="bouton bouton--danger" id="supprimer" type="button" hidden>Supprimer</button>
+        <button class="bouton bouton--principal bouton--large" id="enregistrer" type="submit">Ajouter</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Message temporaire (suppression avec « Annuler ») -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast__texte" id="toast-texte"></span>
+    <button class="toast__action" id="toast-action" type="button">Annuler</button>
+  </div>
+</body>
+</html>
