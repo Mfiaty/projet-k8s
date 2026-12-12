@@ -1,7 +1,7 @@
 # ConfigMap qui contient le script d'initialisation de la base.
 # Elle est montée dans /docker-entrypoint-initdb.d par le Deployment de la BDD :
 # PostgreSQL exécute init.sql une seule fois, au premier démarrage (volume vide).
-# (Même contenu que k8s/db/init.sql)
+# Pour modifier les données de départ, modifier directement ce fichier.
 apiVersion: v1
 kind: ConfigMap
 metadata:

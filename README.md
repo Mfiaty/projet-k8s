@@ -25,7 +25,7 @@ Ces noms sont fixés et ne changent plus.
 app/            Code source de l'app NodeJS et Dockerfile
 k8s/namespace.yaml
 k8s/networkpolicy.yaml
-k8s/db/         Deployment, Secret, ConfigMap, PVC, Service et init.sql de la BDD
+k8s/db/         Deployment, Secret, ConfigMaps (dont le script init.sql), PVC et Service de la BDD
 k8s/web/        Deployment et Service web de l'app
 docs/           Guides d'installation, paramètres, utilisateur et maintenance
 ```
