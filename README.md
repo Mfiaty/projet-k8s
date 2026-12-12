@@ -11,7 +11,7 @@ Déploiement d'une application web NodeJS connectée à PostgreSQL sur un cluste
 | Secret | `db-secret` : `DB_USER`, `DB_PASSWORD` |
 | ConfigMap | `db-config` : `DB_NAME`, `DB_HOST=db-service`, `DB_PORT=5432` |
 | Labels | BDD : `app: db` ; app : `app: web` |
-| Image app | `billcare-web:1.0` |
+| Image app | `billcare-web:1.2` |
 | Port app | 3000 |
 | Service web | `web-service`, NodePort |
 | NodePort | 30080 |
@@ -49,8 +49,8 @@ L'image de l'app n'est pas sur Docker Hub, on la construit et on la charge dans 
 
 ```powershell
 cd app
-docker build -t billcare-web:1.0 .
-minikube image load billcare-web:1.0
+docker build -t billcare-web:1.2 .
+minikube image load billcare-web:1.2
 ```
 
 ## Workflow

@@ -1,0 +1,57 @@
+# =========================================================
+# Accès à l'app depuis Internet, en HTTPS
+#
+# cloudflared ouvre une connexion SORTANTE chiffrée vers Cloudflare
+# (aucun port à ouvrir sur la box ou le PC). Cloudflare attribue
+# une adresse publique https://<mots-au-hasard>.trycloudflare.com,
+# avec un vrai certificat, et renvoie le trafic vers web-service.
+#
+# Internet --HTTPS--> Cloudflare ==tunnel chiffré==> Pod cloudflared --> web-service:3000 --> Pods app: web
+#
+# L'adresse publique s'affiche dans les journaux :
+#   kubectl logs deployment/cloudflared -n projet-k8s
+# =========================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: projet-k8s
+  labels:
+    app: tunnel
+spec:
+  # 1 seule réplique : chaque tunnel « rapide » reçoit sa propre adresse
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tunnel
+  template:
+    metadata:
+      labels:
+        app: tunnel
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: cloudflared
+        image: cloudflare/cloudflared:latest
+        args:
+        - tunnel
+        - --no-autoupdate
+        - --url
+        - http://web-service:3000
+        resources:
+          requests:
+            cpu: 20m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
