@@ -26,9 +26,13 @@ Le détail des commandes et des résultats est dans [resultats-tests.md](resulta
 ![Cluster](captures/01-cluster.png)
 
 ### 2. Construction de l'image Docker
+
+L'image a ensuite été publiée sur Docker Hub (`aureliamarie/billcare-web:1.2`). Cette étape sert seulement pour une nouvelle version.
 ![Image Docker](captures/02-image-docker.png)
 
 ### 3. Déploiement des fichiers YAML
+
+Kubernetes télécharge l'image depuis Docker Hub (`Successfully pulled image`).
 ![Déploiement](captures/03-deploiement.png)
 
 ### 4. Pods démarrés
