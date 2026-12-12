@@ -24,7 +24,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-      - image: billcare-web:1.0
+      - image: billcare-web:1.2
         imagePullPolicy: IfNotPresent
         name: billcare-web
         ports:
@@ -37,7 +37,7 @@ spec:
             name: db-secret
         env:
         - name: APP_VERSION
-          value: "1.0"
+          value: "1.2"
         startupProbe:
           httpGet:
             path: /api/info

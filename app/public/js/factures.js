@@ -4,13 +4,15 @@
 // au serveur : les actions sont transmises via "actions".
 // =========================================================
 
-import { euros, statut, totaux } from './format.js';
-import { creer, iconeCoche } from './dom.js';
+import { couleurCategorie, euros, statut, totaux } from './format.js';
+import { creer, etatVide, iconeCoche } from './dom.js';
 
 // Dessine le total et les pastilles
 export function afficherResume(factures, elements) {
   const { total, paye, reste, retards } = totaux(factures);
   elements.total.textContent = euros(total);
+  // Barre de progression « payé / total » dans la carte
+  elements.progression.style.width = total ? `${paye / total * 100}%` : '0';
 
   elements.pastilles.replaceChildren(
     creer('span', 'pastille pastille--vert', `${euros(paye)} payés`),
@@ -22,11 +24,13 @@ export function afficherResume(factures, elements) {
 }
 
 // Une ligne de facture (exportée : le calendrier la réutilise)
-export function ligneFacture(facture, actions) {
+export function ligneFacture(facture, actions, position = 0) {
   const s = statut(facture);
 
   const ligne = creer('li', 'facture');
   if (facture.payee) ligne.classList.add('facture--payee');
+  ligne.style.setProperty('--i', position);                         // apparition en cascade
+  ligne.style.setProperty('--couleur', couleurCategorie(facture.categorie));
 
   const coche = creer('button', 'facture__coche');
   coche.type = 'button';
@@ -41,11 +45,18 @@ export function ligneFacture(facture, actions) {
   const sousTitre = creer('span', 'facture__statut', s.texte);
   if (s.type === 'retard') sousTitre.classList.add('facture__statut--retard');
   if (s.type === 'bientot') sousTitre.classList.add('facture__statut--bientot');
-  infos.append(creer('div', 'facture__nom', facture.nom), sousTitre);
+  const nom = creer('div', 'facture__nom');
+  nom.append(creer('span', 'facture__texte', facture.nom));
+  if (facture.recurrente) nom.append(creer('span', 'facture__badge', 'mensuel'));
+  infos.append(nom, sousTitre);
+
+  // Icône colorée : l'initiale, dans la couleur de la catégorie
+  const icone = creer('span', 'icone', facture.nom.trim()[0].toUpperCase());
+  icone.setAttribute('aria-hidden', 'true');
 
   const montant = creer('span', 'facture__montant', euros(facture.montant));
 
-  ligne.append(coche, infos, montant);
+  ligne.append(coche, icone, infos, montant);
   ligne.addEventListener('click', () => actions.ouvrir(facture));
   return ligne;
 }
@@ -53,8 +64,15 @@ export function ligneFacture(facture, actions) {
 // Dessine la liste
 export function afficherListe(factures, liste, actions) {
   if (factures.length === 0) {
-    liste.replaceChildren(creer('li', 'liste__vide', 'Aucune facture ce mois-ci.'));
+    liste.replaceChildren(etatVide({
+      balise: 'li',
+      type: 'factures',
+      titre: 'Aucune facture ce mois-ci',
+      texte: 'Ajoute ta première facture pour suivre tes dépenses.',
+      bouton: '+ Ajouter une facture',
+      quandClic: () => actions.ajouter(),
+    }));
     return;
   }
-  liste.replaceChildren(...factures.map(f => ligneFacture(f, actions)));
+  liste.replaceChildren(...factures.map((f, i) => ligneFacture(f, actions, i)));
 }

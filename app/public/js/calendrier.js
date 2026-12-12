@@ -5,7 +5,7 @@
 // ses factures en dessous.
 // =========================================================
 
-import { creer } from './dom.js';
+import { creer, etatVide } from './dom.js';
 import { couleurCategorie, jourEtMois, statut, versTexte, versDate } from './format.js';
 import { ligneFacture } from './factures.js';
 
@@ -80,13 +80,14 @@ export function afficherCalendrier({ mois, factures, choisi, quandChoisi, action
 
   const duJour = factures.filter(f => f.echeance === choisi);
   if (duJour.length === 0) {
-    const vide = creer('li', 'liste__vide', 'Rien à payer ce jour-là. ');
-    const lien = creer('button', 'bouton', '+ Ajouter une facture à cette date');
-    lien.type = 'button';
-    lien.addEventListener('click', () => ajouterLe(date));
-    vide.append(lien);
-    el.liste.replaceChildren(vide);
+    el.liste.replaceChildren(etatVide({
+      balise: 'li',
+      type: 'jour',
+      titre: 'Rien à payer ce jour-là',
+      bouton: '+ Ajouter une facture à cette date',
+      quandClic: () => ajouterLe(date),
+    }));
   } else {
-    el.liste.replaceChildren(...duJour.map(f => ligneFacture(f, actions)));
+    el.liste.replaceChildren(...duJour.map((f, i) => ligneFacture(f, actions, i)));
   }
 }

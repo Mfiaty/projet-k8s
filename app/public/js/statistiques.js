@@ -4,7 +4,7 @@
 // sur 6 mois (partie payée en bleu foncé).
 // =========================================================
 
-import { creer } from './dom.js';
+import { creer, etatVide } from './dom.js';
 import { couleurCategorie, euros, eurosArrondis, moisCourt } from './format.js';
 
 const el = {
@@ -49,7 +49,7 @@ export function afficherStatistiques(stats) {
 
   // ----- Barres par catégorie -----
   if (stats.par_categorie.length === 0) {
-    el.categories.replaceChildren(creer('p', 'liste__vide', 'Pas encore de dépenses ce mois-ci.'));
+    el.categories.replaceChildren(etatVide({ type: 'factures', titre: 'Pas encore de dépenses ce mois-ci' }));
   } else {
     const max = Math.max(...stats.par_categorie.map(c => c.total));
     el.categories.replaceChildren(...stats.par_categorie.map(c => {

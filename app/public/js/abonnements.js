@@ -4,7 +4,7 @@
 // avec un bouton pour arrêter chacune.
 // =========================================================
 
-import { creer } from './dom.js';
+import { creer, etatVide } from './dom.js';
 import { couleurCategorie, euros, versDate } from './format.js';
 
 const el = {
@@ -53,5 +53,9 @@ export function afficherAbonnements(abonnements, quandArrete) {
 
   el.liste.replaceChildren(...(abonnements.length
     ? abonnements.map(a => ligneAbonnement(a, quandArrete))
-    : [creer('p', 'liste__vide', 'Aucun abonnement pour l’instant.')]));
+    : [etatVide({
+        type: 'abonnements',
+        titre: 'Aucun abonnement pour l’instant',
+        texte: 'Active « Tous les mois » sur une facture pour la suivre ici.',
+      })]));
 }

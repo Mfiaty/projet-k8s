@@ -21,6 +21,8 @@ const el = {
   moisSuiv:  document.getElementById('mois-suiv'),
   total:     document.getElementById('total'),
   pastilles: document.getElementById('pastilles'),
+  progression: document.getElementById('progression'),
+  heure:     document.getElementById('heure'),
   liste:     document.getElementById('liste'),
   etat:      document.getElementById('etat'),
   pod:       document.getElementById('pod'),
@@ -65,6 +67,9 @@ const actions = {
   },
   ouvrir(facture) {
     panneau.ouvrir(facture);
+  },
+  ajouter() {
+    panneau.ouvrir(null, dateParDefaut());
   },
 };
 
@@ -207,7 +212,13 @@ function afficherEcran() {
   ECRANS[etat.ecran]();
 }
 
-// Pastille « PostgreSQL connecté » en bas de page
+// Heure de la barre d'état du téléphone (simple décor)
+function mettreAJourHeure() {
+  const maintenant = new Date();
+  el.heure.textContent = `${maintenant.getHours()}:${String(maintenant.getMinutes()).padStart(2, '0')}`;
+}
+
+// Pastille « PostgreSQL connecté » en haut de l'app
 async function verifierBase() {
   try {
     await api.sante();
@@ -246,6 +257,8 @@ async function demarrer() {
   window.addEventListener('hashchange', afficherEcran);
 
   afficherEcran();
+  mettreAJourHeure();
+  setInterval(mettreAJourHeure, 15000);
   verifierBase();
   setInterval(verifierBase, 5000);
 }

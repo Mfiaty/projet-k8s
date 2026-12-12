@@ -16,6 +16,13 @@ const pool = new Pool({
   database: process.env.DB_NAME,
 });
 
+// Si la base redémarre, les connexions inactives du pool sont coupées et
+// "pg" émet une erreur. Sans ce gestionnaire, Node s'arrêterait (crash).
+// On la note simplement : le pool rouvrira une connexion à la prochaine requête.
+pool.on('error', err => {
+  console.error(`Connexion à la base perdue : ${err.message}`);
+});
+
 // Nom de la machine : dans Kubernetes, c'est le nom du Pod
 const POD = os.hostname();
 const DEMARRE_LE = new Date();
