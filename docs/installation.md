@@ -68,7 +68,21 @@ minikube service web-service -n projet-k8s
 Le navigateur s'ouvre sur l'app.
 Laisser le terminal ouvert pendant l'utilisation.
 
-## 8. Tout supprimer
+## 8. Ouvrir l'app depuis Internet (HTTPS)
+
+```powershell
+kubectl apply -f k8s/internet/cloudflared.yaml
+```
+
+Attendre 10 secondes, puis afficher l'adresse publique :
+
+```powershell
+kubectl logs -n projet-k8s deploy/cloudflared | Select-String trycloudflare
+```
+
+Ouvrir l'adresse `https://….trycloudflare.com` dans n'importe quel navigateur, même sur un téléphone.
+
+## 9. Tout supprimer
 
 ```powershell
 kubectl delete namespace projet-k8s

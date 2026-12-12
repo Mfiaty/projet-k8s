@@ -4,9 +4,12 @@
 
 ```mermaid
 flowchart TB
-    U["👤 Utilisateur<br/>(navigateur)"]
+    U["👤 Utilisateur sur le PC<br/>(navigateur)"]
+    I["🌍 Utilisateur sur Internet<br/>(navigateur)"]
+    CF["Cloudflare<br/>https://….trycloudflare.com"]
 
     subgraph K["Cluster minikube — namespace projet-k8s"]
+        T["Pod cloudflared<br/>(tunnel)"]
         SW["web-service<br/>NodePort 30080"]
 
         subgraph APP["Deployment billcare-web"]
@@ -24,6 +27,9 @@ flowchart TB
     end
 
     U -->|HTTP| SW
+    I -->|HTTPS| CF
+    CF ==>|tunnel chiffré| T
+    T --> SW
     SW --> W1
     SW --> W2
     W1 --> SD
@@ -43,7 +49,8 @@ Flèche en pointillés : configuration lue par le pod.
 
 ## Ce qu'il faut retenir
 
-- L'utilisateur passe par **web-service** (NodePort), le seul point d'entrée.
+- Depuis le PC, on entre par **web-service** (NodePort).
+- Depuis Internet, on entre en **HTTPS** par **Cloudflare**, qui renvoie vers **web-service** grâce au pod **cloudflared**.
 - **web-service** répartit les requêtes entre les **2 pods de l'app**.
 - L'app parle à la base par **db-service** (ClusterIP) : la base n'est **pas joignable de l'extérieur**.
 - Les données sont sur le disque **db-pvc** : elles restent si le pod de la base redémarre.
@@ -57,22 +64,20 @@ Flèche en pointillés : configuration lue par le pod.
 | `autoriser-acces-web` | Les pods de l'app acceptent les connexions sur le port 3000 |
 | `base-uniquement-depuis-app` | La base accepte seulement les pods de l'app, sur le port 5432 |
 
-## Pourquoi pas de HTTPS
+## HTTPS et accès depuis Internet
 
-L'app est servie en HTTP, pas en HTTPS. C'est un choix :
+L'app est accessible depuis Internet en **HTTPS** grâce à un tunnel Cloudflare (`k8s/internet/cloudflared.yaml`).
 
-- Le projet tourne sur **minikube**, sur un seul PC, sans nom de domaine.
-- Un vrai certificat HTTPS demande un **nom de domaine public**. On n'en a pas.
-- Un certificat fait maison afficherait une **alerte de sécurité** dans le navigateur.
+- Le pod **cloudflared** ouvre une connexion **sortante** et chiffrée vers Cloudflare.
+- Aucun port n'est à ouvrir sur la box ou le PC.
+- Cloudflare donne une adresse publique `https://….trycloudflare.com` avec un **vrai certificat**.
+- L'adresse change à chaque redémarrage du pod cloudflared.
 
-À la place, la sécurité repose sur :
+Les autres protections :
 
 - la base **non exposée** à l'extérieur (ClusterIP) ;
 - les **NetworkPolicy** : seule l'app peut parler à la base ;
 - le mot de passe dans un **Secret**, pas dans le code ;
-- l'app lancée **sans droits administrateur** et avec des fichiers en **lecture seule**.
+- les pods lancés **sans droits administrateur** et avec des fichiers en **lecture seule**.
 
-En production, on ajouterait HTTPS avec :
-
-- un **Ingress** devant `web-service` ;
-- un certificat gratuit **Let's Encrypt** obtenu automatiquement par **cert-manager**.
+Limite : depuis le PC (`minikube service`), l'accès reste en HTTP. Le trafic ne sort pas du PC.
