@@ -1,18 +1,24 @@
 {
-  "name": "app",
-  "version": "1.0.0",
-  "description": "",
+  "name": "billcare",
+  "version": "1.2.0",
+  "description": "App de suivi de factures (NodeJS + PostgreSQL) déployée sur Kubernetes",
   "main": "server.js",
   "scripts": {
-    "start": "node --env-file-if-exists=.env server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node --env-file-if-exists=.env server.js"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "nodejs",
+    "express",
+    "postgresql",
+    "docker",
+    "kubernetes"
+  ],
+  "author": "Maelys, Aurélia, Clementine",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
     "express": "^5.3.0",
     "pg": "^8.23.1"
-  }
+  },
+  "private": true
 }
