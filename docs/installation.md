@@ -30,14 +30,10 @@ Le nœud doit être `Ready`.
 
 > Si le cluster existe déjà sans Calico, faire d'abord `minikube delete`.
 
-## 4. Construire l'image de l'app
+## 4. L'image de l'app
 
-```powershell
-cd app
-docker build -t billcare-web:1.2 .
-minikube image load billcare-web:1.2
-cd ..
-```
+L'image est sur Docker Hub : `aureliamarie/billcare-web:1.2`.
+Kubernetes la télécharge tout seul à l'étape 5. Rien à faire.
 
 ## 5. Déployer
 
@@ -94,6 +90,6 @@ Attention : cela efface aussi les données.
 
 | Problème | Solution |
 |---|---|
-| Pod de l'app en `ErrImagePull` | Refaire `minikube image load billcare-web:1.2` |
+| Pod de l'app en `ErrImagePull` | Vérifier la connexion Internet, puis `kubectl rollout restart deployment/billcare-web -n projet-k8s` |
 | Pod de l'app pas prêt | Attendre que la base démarre |
 | Page inaccessible | Utiliser `minikube service` (étape 7) |

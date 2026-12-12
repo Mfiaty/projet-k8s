@@ -11,7 +11,7 @@ Déploiement d'une application web NodeJS connectée à PostgreSQL sur un cluste
 | Secret | `db-secret` : `DB_USER`, `DB_PASSWORD` |
 | ConfigMap | `db-config` : `DB_NAME`, `DB_HOST=db-service`, `DB_PORT=5432` |
 | Labels | BDD : `app: db` ; app : `app: web` |
-| Image app | `billcare-web:1.2` |
+| Image app | `aureliamarie/billcare-web:1.2` (Docker Hub) |
 | Port app | 3000 |
 | Service web | `web-service`, NodePort |
 | NodePort | 30080 |
@@ -45,13 +45,8 @@ Le nœud doit afficher `Ready` et `calico-node` doit être en `1/1 Running`.
 Calico est **obligatoire** : le réseau par défaut de minikube n'applique pas les NetworkPolicy.
 Si le cluster a déjà été créé sans Calico : `minikube delete` puis la commande ci-dessus.
 
-L'image de l'app n'est pas sur Docker Hub, on la construit et on la charge dans minikube :
-
-```powershell
-cd app
-docker build -t billcare-web:1.2 .
-minikube image load billcare-web:1.2
-```
+L'image de l'app est publiée sur Docker Hub : `aureliamarie/billcare-web:1.2`.
+Kubernetes la télécharge tout seul au déploiement.
 
 ## Workflow
 

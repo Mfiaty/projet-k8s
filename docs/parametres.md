@@ -10,7 +10,7 @@
 | Utilisateur | `app` | `k8s/db/secret.yaml` |
 | Mot de passe | `motdepasse-test` | `k8s/db/secret.yaml` |
 | Taille du disque de la base | `1Gi` | `k8s/db/pvc.yaml` |
-| Image de l'app | `billcare-web:1.2` | `k8s/web/deployment.yaml` |
+| Image de l'app | `aureliamarie/billcare-web:1.2` (Docker Hub) | `k8s/web/deployment.yaml` |
 | Nombre de pods de l'app | `2` | `k8s/web/deployment.yaml` |
 | Port de l'app | `3000` | `k8s/web/deployment.yaml` |
 | Port d'accès externe | `30080` | `k8s/web/service-web.yaml` |
@@ -46,8 +46,7 @@ Changer `nodePort` dans `k8s/web/service-web.yaml` (entre 30000 et 32767).
 
 **Utiliser un cluster dans le cloud**
 - Dans `k8s/web/service-web.yaml`, remplacer `NodePort` par `LoadBalancer` et enlever la ligne `nodePort`.
-- Mettre l'image sur Docker Hub au lieu de `minikube image load`.
-- Mettre l'adresse complète de l'image dans `k8s/web/deployment.yaml`.
+- Rien à changer pour l'image : elle est déjà sur Docker Hub.
 
 **Utiliser un autre cluster que minikube**
 Le cluster doit gérer les NetworkPolicy (avec Calico par exemple). Sinon la base n'est pas protégée.

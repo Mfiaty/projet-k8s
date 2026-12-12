@@ -47,14 +47,16 @@ kubectl scale deployment/billcare-web -n projet-k8s --replicas=3
 ## Mettre à jour l'app
 
 1. Modifier le code dans `app/`.
-2. Construire la nouvelle version (exemple : `1.3`) :
+2. Construire et publier la nouvelle version (exemple : `1.3`) :
 
 ```powershell
 cd app
-docker build -t billcare-web:1.3 .
-minikube image load billcare-web:1.3
+docker build -t aureliamarie/billcare-web:1.3 .
+docker push aureliamarie/billcare-web:1.3
 cd ..
 ```
+
+Pour publier, il faut être connecté au compte Docker Hub `aureliamarie` dans Docker Desktop.
 
 3. Dans `k8s/web/deployment.yaml`, remplacer `1.2` par `1.3` (2 endroits : `image` et `APP_VERSION`).
 4. Déployer :
@@ -94,7 +96,7 @@ Attention : cela remplace les données actuelles.
 | Problème | Solution |
 |---|---|
 | Un pod est en `CrashLoopBackOff` | Lire ses logs |
-| Pod en `ErrImagePull` | Refaire `minikube image load` avec la bonne version |
+| Pod en `ErrImagePull` | Vérifier que la version existe sur Docker Hub et qu'elle est écrite pareil dans `deployment.yaml` |
 | Base pleine | Sauvegarder, augmenter `storage` dans `k8s/db/pvc.yaml`, tout supprimer, redéployer, restaurer |
 | Message `tar: removing leading '/'` | Normal, ce n'est pas une erreur |
 | minikube arrêté après un redémarrage du PC | `minikube start` |
