@@ -16,7 +16,7 @@
 | Port de l'app | `3000` | `k8s/web/deployment.yaml` |
 | Port d'accès externe (NodePort) | `30080` | `k8s/web/service-web.yaml` |
 | Réseau du cluster (CNI) | `calico` | commande `minikube start --cni=...` (voir [installation.md](installation.md)) |
-| Image du tunnel Internet | `cloudflare/cloudflared:<version à figer>` | `k8s/internet/cloudflared.yaml` |
+| Image du tunnel Internet | `cloudflare/cloudflared:2026.12.0` | `k8s/internet/cloudflared.yaml` |
 | Accès depuis Internet | optionnel, hors cahier | voir la section « Accès Internet » ci-dessous |
 
 > Le mot de passe est visible dans Git. C'est accepté pour ce projet de test, pas en production.
@@ -51,11 +51,10 @@ Pour le relancer :
 kubectl scale deployment/cloudflared --replicas=1 -n projet-k8s
 ```
 
-## Fixer la version du tunnel
+## Version du tunnel
 
-L'image du tunnel est fixée à `cloudflare/cloudflared:latest` dans le fichier actuel. Pour garantir la reproductibilité, indiquer ici la version testée et la mettre dans `k8s/internet/cloudflared.yaml` :
-
-- version testée : `<à compléter>`
+L'image du tunnel est fixée à `cloudflare/cloudflared:2026.12.0` dans `k8s/internet/cloudflared.yaml`, pour que le déploiement soit toujours le même.
+Pour passer à une version plus récente, changer ce numéro dans le fichier, puis relancer `kubectl apply -f k8s/internet/cloudflared.yaml`.
 
 ## Adapter à un autre environnement
 

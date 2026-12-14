@@ -27,6 +27,7 @@ k8s/namespace.yaml
 k8s/networkpolicy.yaml
 k8s/db/         Deployment, Secret, ConfigMaps (dont le script init.sql), PVC et Service de la BDD
 k8s/web/        Deployment et Service web de l'app
+k8s/internet/   Tunnel Cloudflare pour l'accès HTTPS depuis Internet (optionnel, hors cahier)
 docs/           Guides d'installation, paramètres, utilisateur et maintenance
 ```
 

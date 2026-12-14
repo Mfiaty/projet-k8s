@@ -136,6 +136,8 @@ minikube service web-service -n projet-k8s --url
 
 Cette étape ajoute un tunnel Cloudflare pour ouvrir l'application en HTTPS depuis n'importe quel navigateur. Elle n'est pas demandée par le cahier et doit être validée par le groupe.
 
+> **Attention** : l'application n'a pas d'authentification. Quiconque connaît l'adresse peut consulter, ajouter et supprimer des factures.
+
 ```powershell
 kubectl apply -f k8s/internet/cloudflared.yaml
 ```
@@ -148,16 +150,6 @@ kubectl logs -n projet-k8s deploy/cloudflared | Select-String trycloudflare
 
 L'adresse `https://....trycloudflare.com` change à chaque redémarrage du tunnel.
 
-## facultatif, hors cahier
-
-Cette étape ouvre l'application sur Internet en HTTPS. **Attention** : l'application n'a pas d'authentification.
-Quiconque connaît l'adresse peut consulter, ajouter et supprimer des factures. À n'activer qu'avec l'accord du groupe.
-
-```powershell
-kubectl apply -f k8s/internet/cloudflared.yaml
-kubectl logs -n projet-k8s deploy/cloudflared | Select-String trycloudflare
-```
-
 Pour arrêter l'accès public :
 
 ```powershell
@@ -166,7 +158,15 @@ kubectl scale deployment/cloudflared --replicas=0 -n projet-k8s
 
 ## 9. Tester l'application
 
-Les tests à faire et leurs responsables sont décrits dans [tests.md](tests.md). Les commandes et résultats sont dans [resultats-tests.md](resultats-tests.md).
+1. Ouvre l'application (étape 7), ajoute une facture, marque-la payée, puis supprime-la.
+2. Vérifie que les données restent après le redémarrage de la base :
+
+```powershell
+kubectl delete pod -l app=db -n projet-k8s
+kubectl wait --for=condition=ready pod -l app=db -n projet-k8s --timeout=180s
+```
+
+Recharge la page : les factures sont toujours là.
 
 ## 10. Tout supprimer
 
