@@ -148,6 +148,22 @@ kubectl logs -n projet-k8s deploy/cloudflared | Select-String trycloudflare
 
 L'adresse `https://....trycloudflare.com` change à chaque redémarrage du tunnel.
 
+## facultatif, hors cahier
+
+Cette étape ouvre l'application sur Internet en HTTPS. **Attention** : l'application n'a pas d'authentification.
+Quiconque connaît l'adresse peut consulter, ajouter et supprimer des factures. À n'activer qu'avec l'accord du groupe.
+
+```powershell
+kubectl apply -f k8s/internet/cloudflared.yaml
+kubectl logs -n projet-k8s deploy/cloudflared | Select-String trycloudflare
+```
+
+Pour arrêter l'accès public :
+
+```powershell
+kubectl scale deployment/cloudflared --replicas=0 -n projet-k8s
+```
+
 ## 9. Tester l'application
 
 Les tests à faire et leurs responsables sont décrits dans [tests.md](tests.md). Les commandes et résultats sont dans [resultats-tests.md](resultats-tests.md).
