@@ -9,7 +9,7 @@ flowchart TB
     CF["Cloudflare<br/>https://….trycloudflare.com"]
 
     subgraph K["Cluster minikube — namespace projet-k8s"]
-        T["Pod cloudflared<br/>(tunnel)"]
+        T["Pod cloudflared<br/>(tunnel, optionnel)"]
         SW["web-service<br/>NodePort 30080"]
 
         subgraph APP["Deployment billcare-web"]
@@ -50,11 +50,11 @@ Flèche en pointillés : configuration lue par le pod.
 ## Ce qu'il faut retenir
 
 - Depuis le PC, on entre par **web-service** (NodePort).
-- Depuis Internet, on entre en **HTTPS** par **Cloudflare**, qui renvoie vers **web-service** grâce au pod **cloudflared**.
+- Depuis Internet (optionnel), on entre en **HTTPS** par **Cloudflare**, qui renvoie vers **web-service** grâce au pod **cloudflared**.
 - **web-service** répartit les requêtes entre les **2 pods de l'app**.
 - L'app parle à la base par **db-service** (ClusterIP) : la base n'est **pas joignable de l'extérieur**.
 - Les données sont sur le disque **db-pvc** : elles restent si le pod de la base redémarre.
-- Le **Secret** et la **ConfigMap** donnent à l'app et à la base les infos de connexion.
+- Le **Secret** et la **ConfigMap** donnent à l'app et à la base leurs informations de connexion.
 
 ## Sécurité réseau (NetworkPolicy)
 
@@ -64,20 +64,20 @@ Flèche en pointillés : configuration lue par le pod.
 | `autoriser-acces-web` | Les pods de l'app acceptent les connexions sur le port 3000 |
 | `base-uniquement-depuis-app` | La base accepte seulement les pods de l'app, sur le port 5432 |
 
-## HTTPS et accès depuis Internet
+Ces règles ne s'appliquent que si le cluster utilise Calico (voir [installation.md](installation.md)).
 
-L'app est accessible depuis Internet en **HTTPS** grâce à un tunnel Cloudflare (`k8s/internet/cloudflared.yaml`).
+## Accès depuis Internet (optionnel)
 
-- Le pod **cloudflared** ouvre une connexion **sortante** et chiffrée vers Cloudflare.
-- Aucun port n'est à ouvrir sur la box ou le PC.
-- Cloudflare donne une adresse publique `https://….trycloudflare.com` avec un **vrai certificat**.
-- L'adresse change à chaque redémarrage du pod cloudflared.
+- Le pod **cloudflared** ouvre une connexion **sortante** et chiffrée vers Cloudflare : aucun port à ouvrir sur la box ou le PC.
+- Cloudflare donne une adresse publique `https://….trycloudflare.com` avec un certificat valide.
+- L'adresse change à chaque redémarrage du pod.
+- **Attention** : l'application n'a pas d'authentification. Le tunnel la rend accessible à tout le monde, et les routes d'ajout et de suppression sont ouvertes.
 
-Les autres protections :
+## Protections en place
 
-- la base **non exposée** à l'extérieur (ClusterIP) ;
-- les **NetworkPolicy** : seule l'app peut parler à la base ;
-- le mot de passe dans un **Secret**, pas dans le code ;
-- les pods lancés **sans droits administrateur** et avec des fichiers en **lecture seule**.
+- La base n'est **pas exposée** à l'extérieur (ClusterIP).
+- Les **NetworkPolicy** limitent l'accès à la base aux seuls pods de l'app.
+- Le mot de passe est dans un **Secret**, pas dans le code de l'app.
+- Le pod **cloudflared** tourne avec un utilisateur non administrateur, un système de fichiers en lecture seule et sans capacités système superflues.
 
-Limite : depuis le PC (`minikube service`), l'accès reste en HTTP. Le trafic ne sort pas du PC.
+Limite : depuis le PC (`minikube service`), l'accès reste en HTTP, et le trafic ne sort pas du PC.
