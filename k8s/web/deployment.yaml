@@ -24,7 +24,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-      - image: aureliamarie/billcare-web:1.2
+      - image: billcare-web:1.2
         imagePullPolicy: IfNotPresent
         name: billcare-web
         ports:
